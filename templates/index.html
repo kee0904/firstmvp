@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MSSQL Analysis Report</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>MSSQL Data Analysis Report</h1>
+      <p>Connect to Microsoft SQL Server, run a query, and generate a quick analysis report.</p>
+
+      <form method="post" class="panel">
+        <div class="grid">
+          <label>Server <input name="server" value="{{ form.server }}" required /></label>
+          <label>Database <input name="database" value="{{ form.database }}" required /></label>
+          <label>Username <input name="username" value="{{ form.username }}" required /></label>
+          <label>Password <input type="password" name="password" required /></label>
+          <label>ODBC Driver <input name="driver" value="{{ form.driver }}" required /></label>
+        </div>
+        <label>SQL Query
+          <textarea name="query" rows="6" required>{{ form.query }}</textarea>
+        </label>
+        <button type="submit">Generate Report</button>
+      </form>
+
+      {% if error %}
+      <section class="panel error">
+        <h2>Error</h2>
+        <pre>{{ error }}</pre>
+      </section>
+      {% endif %}
+
+      {% if report %}
+      <section class="panel">
+        <h2>Summary</h2>
+        <ul>
+          <li>Rows: {{ report.row_count }}</li>
+          <li>Columns: {{ report.column_count }}</li>
+          <li>Generated at (UTC): {{ report.generated_at }}</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2>Null Percentage by Column</h2>
+        <table>
+          <thead><tr><th>Column</th><th>Null %</th></tr></thead>
+          <tbody>
+            {% for col, null_pct in report.null_summary.items() %}
+            <tr><td>{{ col }}</td><td>{{ null_pct }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>Numeric Statistics</h2>
+        {% if report.numeric_summary %}
+        <table>
+          <thead>
+            <tr><th>Column</th><th>Count</th><th>Mean</th><th>Std</th><th>Min</th><th>Max</th></tr>
+          </thead>
+          <tbody>
+            {% for col, stats in report.numeric_summary.items() %}
+            <tr>
+              <td>{{ col }}</td>
+              <td>{{ stats.count }}</td>
+              <td>{{ stats.mean }}</td>
+              <td>{{ stats.std }}</td>
+              <td>{{ stats.min }}</td>
+              <td>{{ stats.max }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p>No numeric columns found.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel">
+        <h2>Data Preview (first 20 rows)</h2>
+        <table>
+          <thead>
+            <tr>
+              {% for c in columns %}
+              <th>{{ c }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in preview %}
+            <tr>
+              {% for c in columns %}
+              <td>{{ row[c] }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endif %}
+    </main>
+  </body>
+</html>
